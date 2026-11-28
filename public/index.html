@@ -5692,7 +5692,7 @@ async function docForm(type, ex, copy){
                 <th style="width:170px">Product</th>
                 <th style="text-align:left">Description</th>
                 <th style="width:70px">Qty</th>
-                ${isQ ? '' : '<th style="width:70px">UOM</th>'}
+                <th style="width:78px">Unit</th>
                 <th style="width:100px" class="n">Rate</th>
                 ${isQ ? '' : '<th style="width:65px">Disc%</th><th style="width:70px">P&amp;F</th><th style="width:120px">Delivery</th>'}
                 <th class="n" style="width:100px">Amount</th>
@@ -5753,6 +5753,9 @@ async function docForm(type, ex, copy){
   const addRow = (x = {}) => {
     const tr = document.createElement('tr');
     const I = (c, v, w, t = 'text', e = '') => `<td><input class="${c}" type="${t}" value="${h(v ?? '')}" style="width:${w}" ${e}></td>`;
+    const docUnits = ['Nos', 'Set', 'Pcs', 'Mtr', 'Kg', 'Ton', 'Lot', 'Roll', 'Pair', 'Ltr', 'Sq.Mtr', 'Sq.Ft', 'Rmt', 'Box', 'Pkt'];
+    const curUom = x.uom ?? 'Nos';
+    const hasCustomUom = curUom && !docUnits.includes(curUom);
     tr.innerHTML = `
       <td>
         <select class="p" style="width:100%;min-width:140px;font-size:12px;padding:4px 6px;border-radius:6px;border:1px solid #cbd5e1;background:#fff">
@@ -5762,7 +5765,12 @@ async function docForm(type, ex, copy){
       </td>
       <td><div style="position:relative"><textarea class="d" rows="2" style="width:100%;min-width:180px;padding-right:26px">${h(x.desc || '')}</textarea><button type="button" class="btn-ai-mini" onclick="openAiMenu(this.previousElementSibling,'item_desc',this)" title="AI Assist">✨</button></div></td>
       ${I('q', x.qty ?? '1', '100%')}
-      ${isQ ? '' : I('u', x.uom ?? 'Nos', '100%')}
+      <td>
+        <select class="u" style="width:100%;min-width:72px;font-size:12px;padding:4px 4px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;font-weight:600;color:#1e293b">
+          ${docUnits.map(u => `<option value="${h(u)}" ${curUom === u ? 'selected' : ''}>${h(u)}</option>`).join('')}
+          ${hasCustomUom ? `<option value="${h(curUom)}" selected>${h(curUom)}</option>` : ''}
+        </select>
+      </td>
       ${I('r', x.rate ?? '', '100%', 'number', 'min="0" step="0.01" style="text-align:right"')}
       ${isQ ? '' : I('di', x.disc ?? '0', '100%') + I('pf', x.pf ?? '0', '100%') + I('dl', x.delivery ?? (type == 'po' ? 'As earliest as possible' : ''), '100%')}
       <td class="n a" style="font-family:'JetBrains Mono',monospace;font-weight:700">0.00</td>
@@ -5839,7 +5847,12 @@ async function docForm(type, ex, copy){
       const rateEl = tr.querySelector('.r');
       if (rateEl && p.rate !== undefined && p.rate !== null && p.rate !== '') rateEl.value = p.rate;
       const uomEl = tr.querySelector('.u');
-      if (uomEl && p.unit) uomEl.value = p.unit;
+      if (uomEl && p.unit) {
+        if (![...uomEl.options].some(o => o.value === p.unit)) {
+          uomEl.add(new Option(p.unit, p.unit));
+        }
+        uomEl.value = p.unit;
+      }
     }
   };
 
@@ -5855,8 +5868,8 @@ async function docForm(type, ex, copy){
     if (e.target.classList.contains('p')) {
       const tr = e.target.closest('tr');
       if (tr) onProductPick(tr, e.target.value);
-      calc();
     }
+    calc();
   };
   rows.onclick = e => {
     if (e.target.classList.contains('x')) {
@@ -6015,7 +6028,9 @@ function quoteHTML(doc,d,w,fit='auto'){
  const renderTableRows=(chunkItems,startIdx,isLastChunk)=>{
    let rowsHtml=chunkItems.map((x,i)=>{
      const sr=String(startIdx+i+1).padStart(2,'0');
-     return `<tr><td class="c" style="width:9%">${sr}</td><td>${nl(x.desc)}</td><td class="c" style="width:8%">${h(x.qty)}</td><td class="r" style="width:15%">${fm(x.rate)}</td><td class="r" style="width:15%">${fm(x.amount)}</td></tr>`;
+     const uomStr=String(x.uom || (x.qty ? 'Nos' : '')).trim();
+     const qtyStr=x.qty !== undefined && x.qty !== null && x.qty !== '' ? (uomStr ? `${h(x.qty)} ${h(uomStr)}` : h(x.qty)) : '';
+     return `<tr><td class="c" style="width:9%">${sr}</td><td>${nl(x.desc)}</td><td class="c" style="width:12%;white-space:nowrap">${qtyStr}</td><td class="r" style="width:15%">${fm(x.rate)}</td><td class="r" style="width:15%">${fm(x.amount)}</td></tr>`;
    }).join('');
 
    if(isLastChunk){
@@ -6070,7 +6085,7 @@ function quoteHTML(doc,d,w,fit='auto'){
      <div class="qn" style="margin:0 0 8px 0;text-indent:24px;text-align:justify">${h(d.intro)}</div>
      <table class="qi">
        <thead>
-         <tr><th style="width:9%">Sr. No.</th><th>Description</th><th style="width:8%">Qty</th><th style="width:15%">Rate/Unit</th><th style="width:15%">Total</th></tr>
+         <tr><th style="width:9%">Sr. No.</th><th>Description</th><th style="width:12%">Qty</th><th style="width:15%">Rate/Unit</th><th style="width:15%">Total</th></tr>
        </thead>
        <tbody>
          ${tableRows}
@@ -6102,7 +6117,7 @@ function quoteHTML(doc,d,w,fit='auto'){
      <div class="qn" style="margin:0 0 8px 0;text-indent:24px;text-align:justify">${h(d.intro)}</div>
      <table class="qi">
        <thead>
-         <tr><th style="width:9%">Sr. No.</th><th>Description</th><th style="width:8%">Qty</th><th style="width:15%">Rate/Unit</th><th style="width:15%">Total</th></tr>
+         <tr><th style="width:9%">Sr. No.</th><th>Description</th><th style="width:12%">Qty</th><th style="width:15%">Rate/Unit</th><th style="width:15%">Total</th></tr>
        </thead>
        <tbody>
          ${p1Rows}
@@ -6122,7 +6137,7 @@ function quoteHTML(doc,d,w,fit='auto'){
      </table>
      <table class="qi">
        <thead>
-         <tr><th style="width:9%">Sr. No.</th><th>Description</th><th style="width:8%">Qty</th><th style="width:15%">Rate/Unit</th><th style="width:15%">Total</th></tr>
+         <tr><th style="width:9%">Sr. No.</th><th>Description</th><th style="width:12%">Qty</th><th style="width:15%">Rate/Unit</th><th style="width:15%">Total</th></tr>
        </thead>
        <tbody>
          ${p2Rows}
@@ -6254,7 +6269,7 @@ function quoteHTML(doc,d,w,fit='auto'){
        <div class="qn" style="margin:0 0 8px 0;text-indent:24px;text-align:justify">${h(d.intro)}</div>
        <table class="qi">
          <thead>
-           <tr><th style="width:9%">Sr. No.</th><th>Description</th><th style="width:8%">Qty</th><th style="width:15%">Rate/Unit</th><th style="width:15%">Total</th></tr>
+           <tr><th style="width:9%">Sr. No.</th><th>Description</th><th style="width:12%">Qty</th><th style="width:15%">Rate/Unit</th><th style="width:15%">Total</th></tr>
          </thead>
          <tbody>
            ${tableRows}
@@ -6274,7 +6289,7 @@ function quoteHTML(doc,d,w,fit='auto'){
      const tableHtml=pItems.length?`
        <table class="qi">
          <thead>
-           <tr><th style="width:9%">Sr. No.</th><th>Description</th><th style="width:8%">Qty</th><th style="width:15%">Rate/Unit</th><th style="width:15%">Total</th></tr>
+           <tr><th style="width:9%">Sr. No.</th><th>Description</th><th style="width:12%">Qty</th><th style="width:15%">Rate/Unit</th><th style="width:15%">Total</th></tr>
          </thead>
          <tbody>
            ${tableRows}

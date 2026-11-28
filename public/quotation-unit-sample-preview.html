@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quotation Unit Dropdown & Merged QTY Preview - Amigo Accounting</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-light: #eff6ff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --mute: #64748b;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --green: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* TOP NOTICE BAR */
+    .top-bar {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #fff;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .top-bar .title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(37,99,235,0.25);
+      border: 1px solid #3b82f6;
+      color: #93c5fd;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .top-bar .desc {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    .view-toggles {
+      display: flex;
+      gap: 6px;
+      background: #1e293b;
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .view-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .view-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* MAIN CONTAINER */
+    .app-container {
+      flex: 1;
+      display: flex;
+      gap: 20px;
+      padding: 20px 24px;
+      max-width: 1750px;
+      margin: 0 auto;
+      width: 100%;
+      height: calc(100vh - 65px);
+      overflow: hidden;
+    }
+
+    /* LEFT FORM COLUMN (EDITOR) */
+    .editor-pane {
+      flex: 1;
+      min-width: 520px;
+      max-width: 680px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .pane-header {
+      padding: 16px 20px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .pane-header h2 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .live-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #ecfdf5;
+      color: #059669;
+      border: 1px solid #a7f3d0;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .pane-body {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      color: #0f172a;
+      transition: border-color 0.15s;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+    }
+
+    /* ITEMS TABLE IN EDITOR */
+    .items-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .items-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .items-card-head h3 {
+      font-size: 12px;
+      font-weight: 800;
+      color: #334155;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .btn-add {
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-add:hover {
+      background: #dbeafe;
+    }
+
+    .edit-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .edit-table th {
+      text-align: left;
+      padding: 8px 6px;
+      color: #64748b;
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      border-bottom: 1.5px solid #cbd5e1;
+    }
+    .edit-table td {
+      padding: 8px 4px;
+      vertical-align: top;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .edit-table .item-desc {
+      width: 100%;
+      font-family: inherit;
+      font-size: 12px;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      resize: vertical;
+      min-height: 48px;
+    }
+    .edit-table .item-qty {
+      width: 58px;
+      padding: 6px 6px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+    }
+    .unit-select-wrap {
+      position: relative;
+      display: inline-block;
+      width: 82px;
+    }
+    .edit-table .item-unit {
+      width: 100%;
+      padding: 6px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1.5px solid #3b82f6;
+      background: #eff6ff;
+      color: #1e40af;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .edit-table .item-rate {
+      width: 80px;
+      padding: 6px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: right;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+    }
+    .edit-table .item-amt {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #0f172a;
+      text-align: right;
+      padding: 8px 4px;
+      white-space: nowrap;
+    }
+    .btn-del {
+      background: #fee2e2;
+      border: 1px solid #fecaca;
+      color: #dc2626;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* RIGHT PREVIEW COLUMN (QUOTATION DOCUMENT) */
+    .preview-pane {
+      flex: 1.2;
+      background: #334155;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .preview-pane-header {
+      padding: 12px 20px;
+      background: #1e293b;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fff;
+    }
+    .preview-pane-header .title {
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .preview-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn-print {
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      padding: 5px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .preview-viewport {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      background: #475569;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* THE EXACT QUOTATION DOCUMENT STYLES (Matching Amigo Enterprises PDF) */
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      padding: 12mm 14mm 14mm 14mm;
+      box-sizing: border-box;
+      color: #000000;
+      font-family: 'Times New Roman', Times, serif;
+      line-height: 1.3;
+      position: relative;
+    }
+
+    /* Amigo Quotation Header */
+    .doc-hdr-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 2px;
+    }
+    .doc-hdr-table td {
+      vertical-align: middle;
+    }
+    .doc-logo-col {
+      width: 130px;
+      padding-right: 14px;
+    }
+    .doc-logo-col img {
+      width: 115px;
+      max-width: 115px;
+      height: auto;
+      display: block;
+      object-fit: contain;
+    }
+    .doc-info-box {
+      border: 1.5px solid #bdd7ee;
+      border-radius: 4px;
+      padding: 6px 14px;
+      font-size: 12.5px;
+      line-height: 1.38;
+      background: #ffffff;
+      color: #000;
+    }
+    .doc-red-line {
+      border-top: 1.5px solid #c0392b;
+      margin: 6px 0 10px;
+      width: 100%;
+    }
+    .doc-title {
+      text-align: center;
+      color: #1a1aff;
+      font-weight: bold;
+      font-size: 24px;
+      text-decoration: underline;
+      margin: 4px 0 12px;
+      letter-spacing: 0.5px;
+      font-family: 'Times New Roman', Times, serif;
+    }
+
+    .doc-meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 6px;
+      font-size: 13.5px;
+    }
+    .doc-meta-table td {
+      padding: 2px 0;
+      font-size: 13.5px;
+    }
+    .doc-meta-table .col-right {
+      text-align: right;
+      font-weight: 500;
+    }
+
+    .doc-line {
+      font-size: 13.5px;
+      margin-bottom: 3px;
+      font-weight: normal;
+    }
+    .doc-line b {
+      font-weight: bold;
+    }
+    .doc-salutation {
+      margin: 10px 0 6px;
+      font-size: 13.5px;
+    }
+    .doc-intro {
+      font-size: 13px;
+      margin-bottom: 12px;
+      text-align: justify;
+      line-height: 1.35;
+    }
+
+    /* THE QUOTATION ITEMS TABLE (Exactly as sample PDF) */
+    .doc-items-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #000;
+      margin-bottom: 12px;
+    }
+    .doc-items-table th {
+      border: 1px solid #000;
+      padding: 6px 5px;
+      font-size: 13.5px;
+      font-weight: bold;
+      background: #ffffff;
+      text-align: center;
+    }
+    .doc-items-table th.col-desc {
+      text-align: center;
+    }
+    .doc-items-table td {
+      border: 1px solid #000;
+      padding: 6px 6px;
+      font-size: 12.5px;
+      line-height: 1.35;
+      font-weight: bold;
+      vertical-align: top;
+    }
+    .doc-items-table td.col-sr {
+      text-align: center;
+      width: 9%;
+    }
+    .doc-items-table td.col-desc {
+      text-align: left;
+      font-weight: normal;
+    }
+    .doc-items-table td.col-desc b {
+      font-weight: bold;
+    }
+    /* HIGHLIGHTED MERGED QTY COLUMN */
+    .doc-items-table td.col-qty {
+      text-align: center;
+      width: 14%;
+      font-weight: bold;
+      white-space: nowrap;
+      position: relative;
+    }
+    .merged-badge {
+      display: inline-block;
+      background: #fef08a;
+      color: #854d0e;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 4px;
+      border-radius: 3px;
+      position: absolute;
+      top: -6px;
+      right: 2px;
+      font-family: 'Inter', sans-serif;
+      letter-spacing: 0.3px;
+    }
+    .doc-items-table td.col-rate {
+      text-align: right;
+      width: 15%;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .doc-items-table td.col-total {
+      text-align: right;
+      width: 16%;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .doc-items-table tr.total-row td {
+      padding: 8px 6px;
+      font-size: 13.5px;
+      font-weight: bold;
+    }
+
+    /* Terms and Conditions */
+    .doc-terms-title {
+      font-size: 13.5px;
+      font-weight: bold;
+      margin: 14px 0 6px;
+      text-decoration: underline;
+    }
+    .doc-term-item {
+      font-size: 12.5px;
+      margin-bottom: 3px;
+      line-height: 1.3;
+    }
+
+    /* Sign block */
+    .doc-sign-block {
+      margin-top: 20px;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .doc-sign-block .bold-line {
+      font-weight: bold;
+    }
+
+    /* Callout Note */
+    .feature-callout {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 12.5px;
+      color: #1e3a8a;
+      line-height: 1.45;
+    }
+    .feature-callout strong {
+      color: #1d4ed8;
+    }
+    .feature-callout code {
+      background: #dbeafe;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+    }
+
+    @media print {
+      body { background: #fff; }
+      .top-bar, .editor-pane, .preview-pane-header { display: none !important; }
+      .app-container { padding: 0; height: auto; display: block; }
+      .preview-pane { background: transparent; box-shadow: none; overflow: visible; }
+      .preview-viewport { padding: 0; background: transparent; overflow: visible; }
+      .a4-sheet { box-shadow: none; margin: 0; padding: 8mm; width: 100%; min-height: auto; }
+      .merged-badge { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP STATUS BAR -->
+  <header class="top-bar">
+    <div class="title">
+      <span> Amigo Accounting</span>
+      <span class="badge">Preview Mockup</span>
+      <span style="font-size:13px;font-weight:500;color:#cbd5e1;">Quotation Item Unit &amp; Merged QTY Column</span>
+    </div>
+    <div class="desc">
+      Dropdown on Entry &bull; Merged in Final Quotation Column (e.g. <code>60 Nos</code>, <code>25 Mtr</code>)
+    </div>
+    <div class="view-toggles">
+      <button class="view-btn active" onclick="setView('split')">Split View (Interactive)</button>
+      <button class="view-btn" onclick="setView('doc-only')">Final Quotation Only</button>
+    </div>
+  </header>
+
+  <!-- APP CONTAINER -->
+  <main class="app-container" id="mainContainer">
+
+    <!-- LEFT: EDITOR PANEL -->
+    <section class="editor-pane" id="editorCol">
+      <div class="pane-header">
+        <h2>
+          <span>Edit Quotation Items</span>
+        </h2>
+        <div class="live-indicator">
+          <span class="live-dot"></span>
+          LIVE SYNC TO DOCUMENT
+        </div>
+      </div>
+
+      <div class="pane-body">
+        
+        <div class="feature-callout">
+          <strong>How this works:</strong> While creating or editing the quotation, select the <strong>Unit</strong> from the dropdown next to <strong>Qty</strong>. In the final quotation, they are automatically merged into the <strong>QTY</strong> column (e.g. <code>60 Nos</code>, <code>25 Mtr</code>, <code>02 Nos</code>) exactly matching your reference PDF!
+        </div>
+
+        <!-- Quotation Meta Info -->
+        <div class="form-row">
+          <div class="form-group">
+            <label>Quotation Number</label>
+            <input type="text" id="quoteNumber" class="form-control" value="AE/ 26-27/25" oninput="renderDoc()">
+          </div>
+          <div class="form-group">
+            <label>Date</label>
+            <input type="text" id="quoteDate" class="form-control" value="23/05/2026" oninput="renderDoc()">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" style="grid-column: span 2">
+            <label>Customer Name (M/s)</label>
+            <input type="text" id="toName" class="form-control" value="Alif Engineers" oninput="renderDoc()">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Kind Attend</label>
+            <input type="text" id="attn" class="form-control" value="Mr. Sharma" oninput="renderDoc()">
+          </div>
+          <div class="form-group">
+            <label>Subject</label>
+            <input type="text" id="subject" class="form-control" value="Offer for ESP Spares." oninput="renderDoc()">
+          </div>
+        </div>
+
+        <!-- LINE ITEMS TABLE -->
+        <div class="items-card">
+          <div class="items-card-head">
+            <h3>Line Items &amp; Units</h3>
+            <button type="button" class="btn-add" onclick="addItem()">+ Add Item</button>
+          </div>
+
+          <table class="edit-table">
+            <thead>
+              <tr>
+                <th style="width:42%">Description</th>
+                <th style="width:14%">Qty</th>
+                <th style="width:18%">Unit</th>
+                <th style="width:16%;text-align:right">Rate</th>
+                <th style="width:10%"></th>
+              </tr>
+            </thead>
+            <tbody id="itemsBody">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Generic Units List Reference -->
+        <div style="margin-top:16px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;padding:12px;font-size:11.5px;color:#475569">
+          <strong style="color:#1e293b;display:block;margin-bottom:4px;">Generic Units in Dropdown:</strong>
+          <code>Nos</code> (default), <code>Set</code>, <code>Pcs</code>, <code>Mtr</code>, <code>Kg</code>, <code>Ton</code>, <code>Lot</code>, <code>Roll</code>, <code>Pair</code>, <code>Ltr</code>, <code>Sq.Mtr</code>, <code>Sq.Ft</code>, <code>Rmt</code>, <code>Box</code>, <code>Pkt</code>.
+        </div>
+
+      </div>
+    </section>
+
+    <!-- RIGHT: QUOTATION DOCUMENT PREVIEW -->
+    <section class="preview-pane" id="previewCol">
+      <div class="preview-pane-header">
+        <div class="title">
+          <span>Final Quotation Document (A4 Print Preview)</span>
+        </div>
+        <div class="preview-actions">
+          <button class="btn-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+        </div>
+      </div>
+
+      <div class="preview-viewport">
+        <!-- A4 Page Simulation -->
+        <article class="a4-sheet" id="printSheet">
+          
+          <!-- Company Header with Logo & Red Line -->
+          <table class="doc-hdr-table">
+            <tr>
+              <td class="doc-logo-col">
+                <img src="/logo.png" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 120 40%22><text y=%2228%22 font-family=%22Arial%22 font-weight=%22bold%22 font-size=%2220%22 fill=%22%23004080%22>AMIGO</text></svg>'" alt="AMIGO ENTERPRISES">
+              </td>
+              <td>
+                <div class="doc-info-box">
+                  Office No:- 401, Baban Villa, Sno-6/17, Chovisawadi, Haveli Pune, Pimpri Chinchwad (M Corp.) 41210 &nbsp;<b>GST No- 27ACBFA5336L1ZB</b><br>
+                  Gmail : <span style="color:#0563c1;text-decoration:underline">kuldeep.amigo@gmail.com</span><br>
+                  Mob No. 8605069145, 9096975291, 7499260854
+                </div>
+              </td>
+            </tr>
+          </table>
+
+          <div class="doc-red-line"></div>
+
+          <!-- Document Title -->
+          <div class="doc-title">QUOTATION</div>
+
+          <!-- Meta Information -->
+          <table class="doc-meta-table">
+            <tr>
+              <td>To,</td>
+              <td class="col-right">Date – <span id="docDate">23/05/2026</span></td>
+            </tr>
+            <tr>
+              <td style="padding-left:14px;font-weight:bold">M/s <span id="docToName">Alif Engineers</span></td>
+              <td class="col-right" style="font-size:13.5px">Quotation No. – <b id="docNumber">AE/ 26-27/25</b></td>
+            </tr>
+          </table>
+
+          <div class="doc-line" id="docAttnWrap" style="padding-left:14px;">Kind Attend – <span id="docAttn">Mr. Sharma</span></div>
+          <div class="doc-line" style="padding-left:14px;">Ref.- As per your telephonic discussion</div>
+          <div class="doc-line" style="padding-left:14px;">Sub.- <b id="docSubject">Offer for ESP Spares.</b></div>
+
+          <div class="doc-salutation">Dear sir,</div>
+          <div class="doc-intro">
+            We thank you for your ref. enquiry for subject matter. We are pleased to submit our most Competitive offer as below.
+          </div>
+
+          <!-- QUOTATION TABLE WITH MERGED QTY COLUMN -->
+          <table class="doc-items-table">
+            <thead>
+              <tr>
+                <th style="width:9%">Sr. No.</th>
+                <th class="col-desc">DESCRIPTION</th>
+                <!-- Exact matching QTY header -->
+                <th style="width:14%">QTY</th>
+                <th style="width:16%">Rate / Unit</th>
+                <th style="width:16%">Total</th>
+              </tr>
+            </thead>
+            <tbody id="docTableBody">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+
+          <!-- Terms & Conditions -->
+          <div class="doc-terms-title">Term &amp; Conditions</div>
+          <div class="doc-term-item">1) Price :- Ex work Pune .</div>
+          <div class="doc-term-item">2) Packing :- Charges 2% Extra</div>
+          <div class="doc-term-item">3) Duties Taxes :- GST @ 18% extra</div>
+          <div class="doc-term-item">4) Payment Terms :- 40% Against Advance 60% agasit PI</div>
+          <div class="doc-term-item">5) Delivery :- 3-4 weeks</div>
+          <div class="doc-term-item">6) Freight :- To Pay Basis</div>
+          <div class="doc-term-item">7) Validity :- This offer is valid for 15 days from date of quotation.</div>
+
+          <!-- Signature Block -->
+          <div class="doc-sign-block">
+            Your Faithfully,,<br>
+            <span class="bold-line">Kuldeep Ranbawale</span><br>
+            <span class="bold-line">8605069145</span><br>
+            <span class="bold-line">Amigo Enterprises, Pune</span>
+          </div>
+
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // Standard Unit Options
+    const UNIT_OPTIONS = [
+      'Nos',
+      'Set',
+      'Pcs',
+      'Mtr',
+      'Kg',
+      'Ton',
+      'Lot',
+      'Roll',
+      'Pair',
+      'Ltr',
+      'Sq.Mtr',
+      'Sq.Ft',
+      'Rmt',
+      'Box',
+      'Pkt'
+    ];
+
+    // Initial items directly from sample quotation "AE-26-27-25-Alif engineers .pdf"
+    let items = [
+      {
+        desc: "First field shock bar, 75X50X5135mm lg, MOC: IS2062\nMAKE: BHEL ESP",
+        qty: "60",
+        unit: "Nos",
+        rate: 4900
+      },
+      {
+        desc: "Flat Asbestos Rope with silicon paste for support insulator assembly\nMAKE: UNICON ESP",
+        qty: "25",
+        unit: "Mtr",
+        rate: 1400
+      },
+      {
+        desc: "EXPANSION BELLOW\nFlanges - MS Angle 100*100*6\nBellow - Double Bellow 1.6 mm Thk in SS 304",
+        qty: "02",
+        unit: "Set",
+        rate: 290000
+      },
+      {
+        desc: "Shock Pad, 165mm lg X 85mm Width X 30mm thk\nMAKE: BHEL ESP",
+        qty: "50",
+        unit: "Nos",
+        rate: 520
+      }
+    ];
+
+    function formatNumber(num) {
+      return (Number(num) || 0).toFixed(2);
+    }
+
+    function renderEditor() {
+      const tbody = document.getElementById('itemsBody');
+      tbody.innerHTML = items.map((it, idx) => `
+        <tr>
+          <td>
+            <textarea class="item-desc" rows="2" oninput="updateItem(${idx}, 'desc', this.value)">${it.desc}</textarea>
+          </td>
+          <td>
+            <input type="text" class="item-qty" value="${it.qty}" oninput="updateItem(${idx}, 'qty', this.value)">
+          </td>
+          <td>
+            <div class="unit-select-wrap">
+              <select class="item-unit" onchange="updateItem(${idx}, 'unit', this.value)">
+                ${UNIT_OPTIONS.map(u => `
+                  <option value="${u}" ${it.unit === u ? 'selected' : ''}>${u}</option>
+                `).join('')}
+              </select>
+            </div>
+          </td>
+          <td>
+            <input type="number" class="item-rate" step="0.01" value="${it.rate}" oninput="updateItem(${idx}, 'rate', this.value)">
+          </td>
+          <td style="text-align:right">
+            <button type="button" class="btn-del" title="Delete line" onclick="deleteItem(${idx})">✕</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderDoc() {
+      // Update Headers
+      document.getElementById('docNumber').textContent = document.getElementById('quoteNumber').value;
+      document.getElementById('docDate').textContent = document.getElementById('quoteDate').value;
+      document.getElementById('docToName').textContent = document.getElementById('toName').value;
+      document.getElementById('docAttn').textContent = document.getElementById('attn').value;
+      document.getElementById('docSubject').textContent = document.getElementById('subject').value;
+
+      // Update Table Rows
+      const docBody = document.getElementById('docTableBody');
+      let grandTotal = 0;
+
+      const rowsHtml = items.map((it, idx) => {
+        const qNum = parseFloat(it.qty) || 0;
+        const rNum = parseFloat(it.rate) || 0;
+        const lineTotal = qNum * rNum;
+        grandTotal += lineTotal;
+
+        const srNo = String(idx + 1).padStart(2, '0');
+        const formattedDesc = (it.desc || '').replace(/\n/g, '<br>');
+
+        // MERGED QTY: Combines Quantity + Unit (e.g., "60 Nos", "25 Mtr")
+        const mergedQty = `${it.qty || '0'} ${it.unit || 'Nos'}`;
+
+        return `
+          <tr>
+            <td class="col-sr">${srNo}</td>
+            <td class="col-desc">${formattedDesc}</td>
+            <td class="col-qty">
+              ${mergedQty}
+            </td>
+            <td class="col-rate">${formatNumber(it.rate)}</td>
+            <td class="col-total">${formatNumber(lineTotal)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Add Total Row
+      const totalRowHtml = `
+        <tr class="total-row">
+          <td class="col-sr"></td>
+          <td style="font-weight:bold;text-align:center;font-size:14px">Total</td>
+          <td class="col-qty"></td>
+          <td class="col-rate"></td>
+          <td class="col-total">${formatNumber(grandTotal)}</td>
+        </tr>
+      `;
+
+      docBody.innerHTML = rowsHtml + totalRowHtml;
+    }
+
+    function updateItem(index, field, value) {
+      items[index][field] = value;
+      renderDoc();
+    }
+
+    function addItem() {
+      items.push({
+        desc: "New ESP Component / Item description",
+        qty: "10",
+        unit: "Nos",
+        rate: 1000
+      });
+      renderEditor();
+      renderDoc();
+    }
+
+    function deleteItem(index) {
+      if (items.length <= 1) {
+        alert("Quotation must have at least one line item.");
+        return;
+      }
+      items.splice(index, 1);
+      renderEditor();
+      renderDoc();
+    }
+
+    function setView(mode) {
+      const editorCol = document.getElementById('editorCol');
+      const previewCol = document.getElementById('previewCol');
+      const btns = document.querySelectorAll('.view-btn');
+
+      if (mode === 'split') {
+        editorCol.style.display = 'flex';
+        previewCol.style.display = 'flex';
+        btns[0].classList.add('active');
+        btns[1].classList.remove('active');
+      } else {
+        editorCol.style.display = 'none';
+        previewCol.style.display = 'flex';
+        btns[0].classList.remove('active');
+        btns[1].classList.add('active');
+      }
+    }
+
+    // Initialize on load
+    renderEditor();
+    renderDoc();
+  </script>
+</body>
+</html>
