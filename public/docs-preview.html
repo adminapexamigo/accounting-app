@@ -1076,9 +1076,9 @@ function renderSplitBuilderView() {
             <thead>
               <tr>
                 <th style="width:40%">Description</th>
-                <th style="width:12%">Qty</th>
-                ${!isQ ? '<th style="width:10%">UOM</th>' : ''}
-                <th style="width:18%" class="n">Rate (₹)</th>
+                <th style="width:10%">Qty</th>
+                <th style="width:12%">Unit</th>
+                <th style="width:16%" class="n">Rate (₹)</th>
                 ${!isQ ? '<th style="width:10%">Disc%</th><th style="width:10%">P&amp;F</th>' : ''}
                 <th style="width:18%" class="n">Amount (₹)</th>
                 <th style="width:5%"></th>
@@ -1156,11 +1156,11 @@ function renderBuilderRows() {
       <td>
         <input type="number" min="1" value="${row.qty||1}" style="width:60px" oninput="builderState.items[${idx}].qty=+this.value||0;calcBuilder();updateLiveDocument()">
       </td>
-      ${!isQ ? `
-        <td>
-          <input type="text" value="${row.uom||'Nos'}" style="width:55px" oninput="builderState.items[${idx}].uom=this.value;updateLiveDocument()">
-        </td>
-      ` : ''}
+      <td>
+        <select style="width:68px;padding:3px;font-size:12px;font-weight:600" onchange="builderState.items[${idx}].uom=this.value;updateLiveDocument()">
+          ${['Nos','Set','Pcs','Mtr','Kg','Ton','Lot','Roll','Pair','Ltr','Sq.Mtr','Sq.Ft','Rmt','Box','Pkt'].map(u=>`<option value="${u}" ${(row.uom||'Nos')===u?'selected':''}>${u}</option>`).join('')}
+        </select>
+      </td>
       <td class="n">
         <input type="number" step="0.01" value="${row.rate||0}" style="width:90px;text-align:right" oninput="builderState.items[${idx}].rate=+this.value||0;calcBuilder();updateLiveDocument()">
       </td>
@@ -1387,19 +1387,21 @@ function generateLivePpHTML(d, type) {
     <b>Date: ${d.date}</b>
   `;
 
-  const body = it.map((x, i) => `
+  const body = it.map((x, i) => {
+    const uomStr = String(x.uom || (x.qty ? 'Nos' : '')).trim();
+    const qtyStr = x.qty !== undefined && x.qty !== null && x.qty !== '' ? (uomStr ? `${x.qty} ${uomStr}` : x.qty) : '';
+    return `
     <tr>
       <td class="c">${String(i + 1).padStart(2, '0')}</td>
       <td class="ds">${nl(x.desc)}</td>
-      <td class="c b">${x.qty}</td>
-      <td class="c b">${x.uom||'Nos'}</td>
+      <td class="c b" style="white-space:nowrap">${qtyStr}</td>
       <td class="c b">${(+x.rate||0).toFixed(2)}</td>
       <td class="c">${x.disc||0}%</td>
       <td class="c">${x.pf||0}</td>
       <td class="b bp r">${(+x.amount||0).toFixed(2)}</td>
       <td class="c">${x.delivery||'As earliest'}</td>
     </tr>
-  `).join('');
+  `}).join('');
 
   return `
     <div class="dd ${type}">
@@ -1421,13 +1423,12 @@ function generateLivePpHTML(d, type) {
         <thead>
           <tr>
             <th style="width:6%">SR.</th>
-            <th style="width:30%">Description</th>
-            <th style="width:8%">Qty</th>
-            <th style="width:8%">UOM</th>
+            <th style="width:34%">Description</th>
+            <th style="width:13%">QTY</th>
             <th style="width:11%">Unit Price</th>
             <th style="width:6%">Disc</th>
             <th style="width:6%">P&amp;F</th>
-            <th style="width:13%" class="r">Base Price</th>
+            <th style="width:12%" class="r">Base Price</th>
             <th style="width:12%">Delivery</th>
           </tr>
         </thead>
@@ -1435,7 +1436,7 @@ function generateLivePpHTML(d, type) {
           ${body}
           <tr style="background:#fafafa">
             <td colspan="2" class="tl"></td>
-            <td colspan="5" class="tl b">SUBTOTAL</td>
+            <td colspan="4" class="tl b">SUBTOTAL</td>
             <td class="tl b bp r">${(+d.subtotal||0).toFixed(2)}</td>
             <td class="tl"></td>
           </tr>

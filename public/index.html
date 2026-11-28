@@ -6007,10 +6007,14 @@ function ppHTML(doc,d,w){const pi=doc.type=='pi',it=d.items,tax=d.taxType=='NONE
  const mid=pi?`<b>To,</b><br><b style="font-size:13px">${h(d.toName)}</b><br><b>${nl(d.toAddress)}</b><br><br>${opt('<b>','GSTIN : ',h(d.toGstin),'</b><br><br>')}${opt('<b>','Contact person : ',h(d.toContact),'</b><br><br>')}${opt('<b>','Phone : ',h(d.toPhone),'</b>')}`
   :`<div style="font-size:14px">To,<br><b>&nbsp;&nbsp;${h(d.toName)}</b><br>${nl(d.toAddress)}<br><br>${opt('','GST- ',h(d.toGstin),'<br><br>')}${opt('','Contact Person - ',h(d.toContact),'<br><br>')}${opt('','Contact number - ',h(d.toPhone),'')}</div>`;
  const right=pi?`Proforma Invoice No.<br>${h(doc.number)}<br><br>Date : ${sd(doc.date)}<br><br><br>You’re Pur. Order No.<br>${h(d.poNo)}<br>Date:${sd(d.poDate)}`:`<b>Po No. P.O: ${h(doc.number)}</b><br><br><b>Date: ${sd(doc.date)}</b>`;
- const heads=['SR. NO.','Material Description','Quantity','UOM','Unit Price','Disc','P&amp;F','Base Price','Delivery Date'],wd=[7,31,9,7,11,6,6,13,10];
+ const heads=['SR. NO.','Material Description','QTY','Unit Price','Disc','P&amp;F','Base Price','Delivery Date'],wd=[7,34,13,11,6,6,13,10];
  const th=heads.map((x,i)=>`<th style="width:${wd[i]}%;${pi?'font-weight:bold':''}">${x}</th>`).join('');
- const body=it.map((x,i)=>`<tr><td class="c">${String(i+1).padStart(2,'0')}</td><td class="ds">${nl(x.desc)}</td><td class="c b">${h(x.qty)}</td><td class="c b">${h(x.uom)}</td><td class="c b">${fm(x.rate)}</td><td>${h(x.disc)}</td><td>${h(x.pf)}</td><td class="b bp">${fm(x.amount)}</td><td>${h(x.delivery)}</td></tr>`).join('')+`<tr class="sp" style="height:${Math.max(8,(4-it.length)*30)}px">${'<td></td>'.repeat(9)}</tr>`;
- const nr=tax?3:2,tr=(l,v,first)=>`<tr>${first?`<td colspan="2" rowspan="${nr}" class="tl"></td>`:''}<td colspan="5" class="tl${pi?'':' b'}">${l}</td><td class="tl b bp">${v}</td><td class="tl"></td></tr>`;
+ const body=it.map((x,i)=>{
+   const uomStr=String(x.uom || (x.qty ? 'Nos' : '')).trim();
+   const qtyStr=x.qty !== undefined && x.qty !== null && x.qty !== '' ? (uomStr ? `${h(x.qty)} ${h(uomStr)}` : h(x.qty)) : '';
+   return `<tr><td class="c">${String(i+1).padStart(2,'0')}</td><td class="ds">${nl(x.desc)}</td><td class="c b" style="white-space:nowrap">${qtyStr}</td><td class="c b">${fm(x.rate)}</td><td>${h(x.disc)}</td><td>${h(x.pf)}</td><td class="b bp">${fm(x.amount)}</td><td>${h(x.delivery)}</td></tr>`;
+ }).join('')+`<tr class="sp" style="height:${Math.max(8,(4-it.length)*30)}px">${'<td></td>'.repeat(8)}</tr>`;
+ const nr=tax?3:2,tr=(l,v,first)=>`<tr>${first?`<td colspan="2" rowspan="${nr}" class="tl"></td>`:''}<td colspan="4" class="tl${pi?'':' b'}">${l}</td><td class="tl b bp">${v}</td><td class="tl"></td></tr>`;
  const totals=tr('TOTAL',fm(d.total),1)+(tax?tr(`Tax Rate Input ${tax}`,fm(d.taxAmount)):'')+tr('Payable amount',fm(d.payable));
  const W=rupeeWords(d.payable),Wpo=(t=>t.charAt(0).toUpperCase()+t.slice(1))(W.toLowerCase().replace(/ only$/,' Only'));
  const wr=`<table class="box"><tr><td style="height:36px;vertical-align:middle;padding:0 6px;font-size:${pi?12:14}px">${pi?`Total PI Value INR <b>${W}</b>`:`<b>Total PO Value INR ${Wpo}</b>`}</td></tr></table>`;
@@ -7829,7 +7833,10 @@ async function builder(ex){const[cl,pr]=await Promise.all([load('clients'),load(
 
  const addRow=(x={})=>{
    const tr=document.createElement('tr');
-   tr.innerHTML=`<td><select class="p"><option value="">— custom —</option>${pr.map(p=>`<option value="${p.id}">${h(p.name)}</option>`).join('')}</select></td><td><input class="nm" value="${h(x.name||'')}"></td><td><input class="hs" style="width:75px" value="${h(x.hsn||'')}"></td><td><input class="q" type="number" min="0" step="any" value="${x.qty??1}" style="width:65px"></td><td><input class="u" style="width:65px" value="${h(x.unit||'Nos')}"></td><td><input class="r" type="number" min="0" step="0.01" value="${x.rate??''}" style="width:90px"></td><td><input class="g" type="number" min="0" step="0.01" value="${x.gst??18}" style="width:65px"></td><td class="n a">0.00</td><td><button class="btn red sm x">✕</button></td>`;
+   const docUnits = ['Nos', 'Set', 'Pcs', 'Mtr', 'Kg', 'Ton', 'Lot', 'Roll', 'Pair', 'Ltr', 'Sq.Mtr', 'Sq.Ft', 'Rmt', 'Box', 'Pkt'];
+   const curUnit = x.unit ?? 'Nos';
+   const hasCustomUnit = curUnit && !docUnits.includes(curUnit);
+   tr.innerHTML=`<td><select class="p"><option value="">— custom —</option>${pr.map(p=>`<option value="${p.id}">${h(p.name)}</option>`).join('')}</select></td><td><input class="nm" value="${h(x.name||'')}"></td><td><input class="hs" style="width:75px" value="${h(x.hsn||'')}"></td><td><input class="q" type="number" min="0" step="any" value="${x.qty??1}" style="width:65px"></td><td><select class="u" style="width:100%;min-width:68px;font-size:12px;padding:4px 4px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;font-weight:600;color:#1e293b">${docUnits.map(u=>`<option value="${h(u)}" ${curUnit===u?'selected':''}>${h(u)}</option>`).join('')}${hasCustomUnit?`<option value="${h(curUnit)}" selected>${h(curUnit)}</option>`:''}</select></td><td><input class="r" type="number" min="0" step="0.01" value="${x.rate??''}" style="width:90px"></td><td><input class="g" type="number" min="0" step="0.01" value="${x.gst??18}" style="width:65px"></td><td class="n a">0.00</td><td><button class="btn red sm x">✕</button></td>`;
    rows.append(tr);
  };
 
@@ -7904,17 +7911,31 @@ async function builder(ex){const[cl,pr]=await Promise.all([load('clients'),load(
    if (el) el.addEventListener('input', calc);
  });
 
- rows.oninput=e=>{
-   const tr=e.target.closest('tr');
-   if(e.target.classList.contains('p')){
-     const p=pr.find(x=>x.id==e.target.value);
-     if(p){
-       tr.querySelector('.nm').value=p.name;
-       tr.querySelector('.hs').value=p.hsn;
-       tr.querySelector('.r').value=p.rate;
-       tr.querySelector('.g').value=p.gst||0;
+ const onProductSelect = tr => {
+   const p = pr.find(x => x.id == tr.querySelector('.p').value);
+   if(p){
+     tr.querySelector('.nm').value = p.name;
+     tr.querySelector('.hs').value = p.hsn;
+     tr.querySelector('.r').value = p.rate;
+     tr.querySelector('.g').value = p.gst || 0;
+     const uomEl = tr.querySelector('.u');
+     if(uomEl && p.unit){
+       if(![...uomEl.options].some(o => o.value === p.unit)) {
+         uomEl.add(new Option(p.unit, p.unit));
+       }
+       uomEl.value = p.unit;
      }
    }
+ };
+
+ rows.oninput = e => {
+   const tr = e.target.closest('tr');
+   if(e.target.classList.contains('p') && tr) onProductSelect(tr);
+   calc();
+ };
+ rows.onchange = e => {
+   const tr = e.target.closest('tr');
+   if(e.target.classList.contains('p') && tr) onProductSelect(tr);
    calc();
  };
  rows.onclick=e=>{
@@ -7977,12 +7998,17 @@ function invHTML(inv,word){const it=JSON.parse(inv.items),br=s=>h(s).replace(/\n
  const party=(n,a,g,c,m)=>`<b style="font-size:13px">${h(n)}</b><br><br>${br(a)}${g?'<br>GSTIN No. – '+h(g):''}${c?'<br>Contact person - '+h(c):''}${m?'<br>Contact number - '+h(m):''}`;
  const th=(c,t,x='')=>`<th class="l bb ${c}" ${x}>${t}</th>`;
  const head=intra
-  ?`<tr><th class="bb" rowspan="2" width="5%">Sr.<br>No.</th>${th('','Name of Product','rowspan="2" width="22%"')}${th('','HSN/SAC','rowspan="2" width="10%"')}${th('','QTY','rowspan="2" width="6%"')}${th('','Unit','rowspan="2" width="5%"')}${th('','Rate','rowspan="2" width="8%"')}${th('bl','Taxable<br>Value','rowspan="2" width="11%"')}${th('bl','CGST','colspan="2"')}${th('bl','SGST','colspan="2"')}${th('','Total','rowspan="2" width="11%"')}</tr><tr>${th('bl','Rate')+th('bl','Amount')+th('bl','Rate')+th('bl','Amount')}</tr>`
-  :`<tr><th class="bb" rowspan="2" width="5%">Sr.<br>No.</th>${th('','Name of Product','rowspan="2" width="25%"')}${th('','HSN/SAC','rowspan="2" width="11%"')}${th('','QTY','rowspan="2" width="6%"')}${th('','Unit','rowspan="2" width="5%"')}${th('','Rate','rowspan="2" width="9%"')}${th('bl','Taxable<br>Value','rowspan="2" width="11%"')}${th('bl','IGST','colspan="2"')}${th('','Total','rowspan="2" width="11%"')}</tr><tr>${th('bl','Rate')+th('bl','Amount')}</tr>`;
+  ?`<tr><th class="bb" rowspan="2" width="5%">Sr.<br>No.</th>${th('','Name of Product','rowspan="2" width="25%"')}${th('','HSN/SAC','rowspan="2" width="10%"')}${th('','QTY','rowspan="2" width="10%"')}${th('','Rate','rowspan="2" width="8%"')}${th('bl','Taxable<br>Value','rowspan="2" width="11%"')}${th('bl','CGST','colspan="2"')}${th('bl','SGST','colspan="2"')}${th('','Total','rowspan="2" width="11%"')}</tr><tr>${th('bl','Rate')+th('bl','Amount')+th('bl','Rate')+th('bl','Amount')}</tr>`
+  :`<tr><th class="bb" rowspan="2" width="5%">Sr.<br>No.</th>${th('','Name of Product','rowspan="2" width="28%"')}${th('','HSN/SAC','rowspan="2" width="11%"')}${th('','QTY','rowspan="2" width="11%"')}${th('','Rate','rowspan="2" width="9%"')}${th('bl','Taxable<br>Value','rowspan="2" width="11%"')}${th('bl','IGST','colspan="2"')}${th('','Total','rowspan="2" width="11%"')}</tr><tr>${th('bl','Rate')+th('bl','Amount')}</tr>`;
  const cell=(v,c='')=>`<td class="l ${c}">${v}</td>`;
- const body=it.map((x,i)=>{const srNo=String(i+1).padStart(2,'0');return `<tr class="rw"><td class="c b">${srNo}</td>${cell(h(x.name),'nm')}${cell(h(x.hsn),'c')}${cell(x.qty,'c')}${cell(h(x.unit),'c')}${cell(fm(x.rate),'r')}${cell(fm(x.amount),'r bl')}${intra?cell(x.gst/2+'%','c')+cell(fm(x.t/2),'r')+cell(x.gst/2+'%','c')+cell(fm(x.t/2),'r'):cell(x.gst+'%','c')+cell(fm(x.t),'r')}${cell(fm(+x.amount+x.t),'r')}</tr>`}).join('');
- const totalCols=intra?12:10;
- const spacer=`<tr style="height:${Math.max(16,(4-it.length)*34)}px"><td></td>${'<td class="l"></td>'.repeat(5)}<td class="l bl"></td>${'<td class="l"></td>'.repeat(totalCols-7)}</tr>`;
+ const body=it.map((x,i)=>{
+   const srNo=String(i+1).padStart(2,'0');
+   const unitStr=String(x.unit || (x.qty ? 'Nos' : '')).trim();
+   const qtyStr=x.qty !== undefined && x.qty !== null && x.qty !== '' ? (unitStr ? `${h(x.qty)} ${h(unitStr)}` : h(x.qty)) : '';
+   return `<tr class="rw"><td class="c b">${srNo}</td>${cell(h(x.name),'nm')}${cell(h(x.hsn),'c')}${cell(qtyStr,'c b')}${cell(fm(x.rate),'r')}${cell(fm(x.amount),'r bl')}${intra?cell(x.gst/2+'%','c')+cell(fm(x.t/2),'r')+cell(x.gst/2+'%','c')+cell(fm(x.t/2),'r'):cell(x.gst+'%','c')+cell(fm(x.t),'r')}${cell(fm(+x.amount+x.t),'r')}</tr>`;
+ }).join('');
+ const totalCols=intra?11:9;
+ const spacer=`<tr style="height:${Math.max(16,(4-it.length)*34)}px"><td></td>${'<td class="l"></td>'.repeat(4)}<td class="l bl"></td>${'<td class="l"></td>'.repeat(totalCols-6)}</tr>`;
  const tot=`<tr><td class="bt b" colspan="2" style="text-align:left;padding-left:14px;font-size:13px">TOTAL</td>${'<td class="bt l"></td>'.repeat(totalCols-3)}<td class="bt l b r" style="font-size:13px;padding:6px">${fm(taxable+tax)}</td></tr>`;
  const taxRows=intra
   ?Object.keys(rates).map(g=>`<tr><td class="l bb b">Add : CGST ${g/2}%</td><td class="l bb b r">${fm(rates[g]/2)}</td></tr><tr><td class="l bb b">Add : SGST ${g/2}%</td><td class="l bb b r">${fm(rates[g]/2)}</td></tr>`).join('')
